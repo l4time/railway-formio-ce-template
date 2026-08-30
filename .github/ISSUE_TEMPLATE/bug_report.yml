@@ -1,0 +1,87 @@
+name: Template bug
+description: Report a reproducible defect in the Form.io CE Railway package
+title: "[Template bug]: "
+labels: ["template bug", "S2 docs-setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post passwords, MongoDB URLs, JWTs, cookies, respondent data, forms, submissions, environment dumps, private domains, backups, or unredacted logs. Security defects belong in a private advisory.
+  - type: input
+    id: template_version
+    attributes:
+      label: Template/package version
+      placeholder: "2026-08-31 or public commit"
+    validations:
+      required: true
+  - type: input
+    id: upstream_version
+    attributes:
+      label: Form.io CE pin
+      placeholder: "4.7.1 sha256:542f..."
+    validations:
+      required: true
+  - type: input
+    id: deploy_date
+    attributes:
+      label: Railway deploy date
+      placeholder: "YYYY-MM-DD UTC"
+    validations:
+      required: true
+  - type: textarea
+    id: services_topology
+    attributes:
+      label: Railway service list and topology
+      description: List each service, which service is public, and whether MongoDB has a public TCP proxy. Do not include IDs, domains, or connection values.
+      placeholder: "formio: public app; MongoDB: private native database, no public TCP proxy"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Clean deploy, boot, or health
+        - Required variables or generated secrets
+        - Private MongoDB wiring or persistence
+        - Admin login or documented CE form flow
+        - Backup, restore, update, or rollback documentation
+        - Other template documentation
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Use a disposable deployment and synthetic forms/submissions.
+    validations:
+      required: true
+  - type: textarea
+    id: sanitized_logs
+    attributes:
+      label: Sanitized logs
+      description: Include only the smallest excerpt and replace private values with `<redacted>`.
+      render: shell
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety and scope confirmation
+      options:
+        - label: I removed credentials, private URLs, respondent data, form/submission content, identifiers, backups, environment dumps, and unredacted logs.
+          required: true
+        - label: I checked whether this is template behavior rather than upstream Form.io, an Enterprise-only feature, my customization, or Railway.
+          required: true
+        - label: I searched existing issues for a duplicate.
+          required: true

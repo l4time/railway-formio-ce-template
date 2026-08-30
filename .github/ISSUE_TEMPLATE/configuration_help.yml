@@ -1,0 +1,44 @@
+name: Configuration help
+description: Ask about the documented Form.io CE template configuration
+title: "[Configuration]: "
+labels: ["user config", "S2 docs-setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public issues cannot contain passwords, connection strings, JWTs, cookies, form/submission data, environment dumps, private domains, backups, or raw logs. Enterprise-only features and uploads/storage are outside this template.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Configuration topic
+      options:
+        - First admin login
+        - Public URL or health path
+        - Private MongoDB reference
+        - Form permissions
+        - Restart or same-version redeploy
+        - Backup, restore, or version update guidance
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What did you try?
+      description: Describe variable names and topology only; redact all values.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Sanitized result
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Redaction confirmation
+      options:
+        - label: I removed all secrets, private data, URLs, form/submission content, and environment values.
+          required: true
+        - label: My question is within the documented Community Edition template boundary.
+          required: true

@@ -1,130 +1,123 @@
-# Form.io CE on Railway
+# Form.io CE
 
-Deploy Form.io Community Edition on Railway with a pinned upstream image, Railway-native MongoDB, generated secrets, and a Railway health check.
+Deploy Form.io Community Edition with a pinned upstream image, Railway-native
+MongoDB, generated secrets, and a `/form` health check.
 
-This repository is a minimal Railway wrapper around `formio/formio:4.7.1`. It exists so Railway can apply config-as-code and so Form.io receives a safe runtime `NODE_CONFIG` assembled from Railway variables instead of a hand-written JSON secret.
+[Deploy Form.io CE](https://railway.com/deploy/formio-ce-on-railway)
 
-## Runtime
+This repository is an unofficial, minimal Railway wrapper around
+`formio/formio:4.7.1`. It assembles `NODE_CONFIG` at startup from environment
+variables so MongoDB credentials and application secrets are not committed as
+JSON.
 
-- Form.io image: `formio/formio:4.7.1`
-- Observed image digest: `sha256:542f74fc7556cf1ea5a1874874a5cf19715f3d5d6c4e9da7b2770b23321acc95`
-- App port: Railway `PORT`, normally injected as `8080`
-- Health check: `/form`
-- Database: Railway native MongoDB over private networking
+## What Deploys
 
-## Required Variables
+| Service | Role | Public | Persistence |
+|---|---|---:|---|
+| `formio` | Form.io CE app on Railway `PORT` | Yes | Stateless; no app volume |
+| `MongoDB` | Railway-native MongoDB for users, forms, submissions, roles, and configuration | No | Managed database storage |
 
-| Variable | Purpose |
-|---|---|
-| `ROOT_EMAIL` | Initial root/admin account email. |
-| `ROOT_PASSWORD` | Generated initial root/admin password. Preserve it for first login. |
-| `MONGO_URL` | Railway MongoDB private connection reference. `FORMIO_MONGO_URL` or `DATABASE_URL` also work. |
-| `JWT_SECRET` | Generated stable JWT signing secret. |
-| `MONGO_SECRET` | Generated stable secret for encrypted Mongo-stored values. |
+No Redis, worker, Bucket, app volume, or Enterprise service is included. Keep
+MongoDB private; the base contract does not require a public TCP proxy.
 
-Optional public URL overrides:
+## Expected First Boot
 
-| Variable | Purpose |
-|---|---|
-| `FORMIO_PUBLIC_URL` | Full external URL if Railway's public domain variable is not enough. |
-| `FORMIO_PUBLIC_HOST` | External host override. |
-| `FORMIO_PROTOCOL` | Protocol used with `RAILWAY_PUBLIC_DOMAIN`; defaults to `https`. |
+1. Use the direct deploy link. The public template supplies
+   `ROOT_EMAIL=admin@example.com`; change that non-secret value before deploy
+   if you want a different initial administrator identity.
+2. Wait for the app deployment to reach terminal `SUCCESS`.
+3. Confirm `GET /form` returns HTTP 200.
+4. Open `/admin/login` and sign in with `ROOT_EMAIL` and the generated
+   `ROOT_PASSWORD`.
+5. Create a synthetic form, submit one authenticated synthetic response, and
+   read it back.
 
-## Wrapper Behavior
+No boot-duration SLA is claimed. Readiness means the Railway deployment reaches
+terminal `SUCCESS` and `GET /form` returns HTTP 200. Boot fails fast if
+MongoDB, root credentials, or app secrets are missing.
+Anonymous submissions return `401` under default permissions; configure form
+permissions in Form.io before allowing anonymous submissions.
 
-`start.sh` validates that MongoDB, root credentials, and app secrets are present. It builds `NODE_CONFIG` at runtime with:
+## Runtime Pin
 
-- `port` set to Railway's injected `PORT`; the wrapper defaults to `8080` if `PORT` is absent.
-- MongoDB URL from `FORMIO_MONGO_URL`, `MONGO_URL`, or `DATABASE_URL`.
-- `jwt.secret` from `JWT_SECRET` or `FORMIO_JWT_SECRET`.
-- `mongoSecret` from `MONGO_SECRET` or `FORMIO_MONGO_SECRET`.
-- Public `domain`, `host`, and `protocol` from `FORMIO_PUBLIC_URL` or Railway's `RAILWAY_PUBLIC_DOMAIN`.
-- `allowedOrigins` set to `["*"]`, matching the upstream CE default used in proof.
+- Image: `formio/formio:4.7.1`
+- Observed upstream base-image digest:
+  `sha256:542f74fc7556cf1ea5a1874874a5cf19715f3d5d6c4e9da7b2770b23321acc95`
+- Port: Railway `PORT`, with wrapper fallback `8080`
+- Health: `/form`
 
-The wrapper does not print secret values. Do not rotate `JWT_SECRET` or `MONGO_SECRET` after users create data unless you have tested the impact and have backups.
+This package does not claim compatibility with Form.io CE `4.8.1`.
 
-## First Run
+## Environment Variables
 
-1. Deploy the template.
-2. Open the public Railway URL for the `formio` service.
-3. Sign in at `/admin/login` with `ROOT_EMAIL` and the generated `ROOT_PASSWORD`.
-4. Create a test form.
-5. Submit one authenticated test response.
-6. Read the submission back.
+| Variable | Classification | Purpose |
+|---|---|---|
+| `ROOT_EMAIL` | Runtime-required, public-template default, non-secret | Initial administrator identity; defaults to `admin@example.com` and may be changed before first boot |
+| `ROOT_PASSWORD` | Required, Railway-generated secret | Initial administrator password |
+| `MONGO_URL` | Required, Railway service-reference secret | Private MongoDB connection; `FORMIO_MONGO_URL` or `DATABASE_URL` may be used instead |
+| `JWT_SECRET` | Required, Railway-generated secret | JWT signing secret; `FORMIO_JWT_SECRET` is an alias |
+| `MONGO_SECRET` | Required, Railway-generated secret | Encrypts Mongo-stored values; `FORMIO_MONGO_SECRET` is an alias |
+| `FORMIO_PUBLIC_URL` | Optional, user-provided non-secret | Full external URL override |
+| `FORMIO_PUBLIC_HOST` | Optional, user-provided non-secret | External host override |
+| `FORMIO_PROTOCOL` | Optional, user-provided non-secret | Protocol; default `https` |
+| `PORT` | Platform-provided, non-secret | HTTP listener port |
+| `RAILWAY_PUBLIC_DOMAIN` | Platform-provided, non-secret | Default public hostname |
 
-The 2026-07-01 Railway proof showed anonymous submission returns `401` with default permissions. Configure form permissions inside Form.io before expecting public anonymous submissions.
+See [environment variables](docs/environment-variables.md) for precedence,
+rotation rules, and redaction guidance.
 
-## Persistence
+## Restart, Redeploy, and Migration Boundary
 
-Form.io state lives in Railway MongoDB: users, forms, submissions, roles, and app configuration. The app service has no volume in this v1 package.
+A same-version restart or redeploy should preserve state when the same MongoDB,
+`JWT_SECRET`, and `MONGO_SECRET` remain attached. Verify `/form`, admin login,
+and a synthetic form/submission after each change.
 
-Preserve:
+An image-version change is a migration, not a routine restart. Before changing
+the `4.7.1` pin, stop writes, back up MongoDB, preserve matching secrets and
+image identity, and validate the candidate against a disposable restored copy.
+Do not point an older image at data changed by a newer image unless that exact
+downgrade has been proved. See [operations](docs/operations.md).
 
-- The Railway MongoDB service.
-- `JWT_SECRET`.
-- `MONGO_SECRET`.
-- The image tag used for the deployment.
+## Backup and Restore
 
-Deleting MongoDB destroys the instance data. Rotating app secrets can invalidate sessions or encrypted values.
+Back up MongoDB before upgrades or risky changes. Store the backup outside the
+live project and preserve the matching image pin, `JWT_SECRET`, `MONGO_SECRET`,
+and root credential securely. Restore into a disposable clone first, then
+verify login, forms, roles, authenticated submission/readback, and `/form`.
 
-## Backup And Restore
+Deleting or replacing MongoDB destroys instance data. Rotating `JWT_SECRET` or
+`MONGO_SECRET` may invalidate sessions or encrypted values.
 
-Before upgrades or risky changes:
+## Support and Security
 
-1. Export or snapshot the Railway MongoDB database.
-2. Store the backup outside the running project.
-3. Record the Form.io image tag and digest.
-4. Preserve `JWT_SECRET`, `MONGO_SECRET`, and the root admin credential securely.
-5. Restore into a disposable clone and verify login, forms, submissions, and `/form` health before relying on the backup.
+Use the structured issue forms for reproducible template defects. Read
+[support](docs/support.md) first. Never post credentials, MongoDB URLs, JWTs,
+cookies, respondent data, forms, submissions, environment dumps, private
+domains, backups, or unredacted logs. Report suspected vulnerabilities
+privately according to [SECURITY.md](SECURITY.md).
 
-For restore, attach a Railway MongoDB service containing the restored data, reuse the preserved app secrets, deploy the same image tag or a tested compatible replacement, then verify the admin and basic form flows.
+Template support covers the wrapper, Railway wiring, private native MongoDB,
+generated-secret setup, `/form` behavior, and documentation. Form.io product
+defects belong upstream; Railway account and platform incidents belong to
+Railway support.
 
-## Updates
+## Community Edition Boundary
 
-This package pins `formio/formio:4.7.1`. Do not switch to `latest`, `rc`, or a moving branch.
+This package covers only the core CE admin, form, authenticated submission, and
+MongoDB persistence path. It does not include or promise uploads/S3, SMTP,
+PDF/PDF+, SAML/OAuth, custom JWT integrations, Developer Portal/projects,
+reporting, premium components, Enterprise licensing or support, multi-instance
+scaling, or production compliance review.
 
-Before changing the image tag:
+Form.io CE is distributed upstream under OSL-3.0. Review [NOTICE.md](NOTICE.md)
+and the upstream license before modifying, distributing, or offering it over a
+network. The MIT license here applies only to original wrapper/docs material.
 
-- Review upstream release and license notes.
-- Back up MongoDB.
-- Preserve generated app secrets.
-- Test the new tag in a disposable Railway clone.
-- Verify `/form`, admin login, form creation, authenticated submission, readback, restart persistence, and bounded logs.
+## Documentation
 
-## OSL-3.0 Notice
-
-Form.io Community Edition is licensed under OSL-3.0. Review the upstream license before modifying, distributing, or offering the software as a network service. This template is not legal advice and is not official Form.io support.
-
-## Excluded From V1
-
-This base template does not include uploads/S3, SMTP, PDF/PDF+, SAML/OAuth, custom JWT integrations, Developer Portal/projects, reporting, premium components, Enterprise support, Enterprise licensing, or multi-instance scaling.
-
-## Troubleshooting
-
-Public URL does not load:
-
-- Confirm the app service public domain targets the active `PORT`; Railway normally injects `PORT=8080`.
-- Confirm MongoDB is private, has no public TCP proxy, and is reachable through the referenced connection variable.
-- Set `FORMIO_PUBLIC_URL` if browser URLs do not match the Railway domain.
-
-Health check fails:
-
-- Use `/form`; do not use `/health`, which returned `400 Invalid alias` during proof.
-- Check logs for Mongo connection errors, missing required variables, or port binding issues.
-
-Admin login fails:
-
-- Confirm `ROOT_EMAIL` and generated `ROOT_PASSWORD` were present on first boot.
-- Confirm the same MongoDB service is still attached.
-- If restoring, reuse the original `JWT_SECRET` and `MONGO_SECRET`.
-
-Forms or submissions disappear after restart:
-
-- Confirm the MongoDB service was not replaced or deleted.
-- Confirm `MONGO_URL` still points to the same database.
-- Confirm generated app secrets were not rotated.
-
-Expected Enterprise feature is missing:
-
-- Confirm the feature exists in Form.io CE before treating it as a template bug.
-- Uploads/S3, SMTP, PDF/PDF+, SAML/OAuth, Developer Portal/projects, reporting, premium components, and Enterprise support are outside this v1 package.
+- [Environment variables](docs/environment-variables.md)
+- [Operations](docs/operations.md)
+- [Support](docs/support.md)
+- [Template inventory](docs/template-inventory.md)
+- [Security policy](SECURITY.md)
+- [Notices and trademarks](NOTICE.md)

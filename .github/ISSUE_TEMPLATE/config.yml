@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security report
+    url: https://github.com/l4time/railway-formio-ce-template/security/advisories/new
+    about: Report package vulnerabilities privately. Never post credentials or form/submission data.
+  - name: Upstream Form.io issues
+    url: https://github.com/formio/formio/issues
+    about: Report upstream Community Edition defects and feature requests.
+  - name: Form.io product and Enterprise support
+    url: https://help.form.io/
+    about: Use Form.io channels for product, licensing, and Enterprise questions.
+  - name: Railway platform support
+    url: https://railway.com/help
+    about: Use Railway support for account, billing, domain, database, build, or platform incidents.

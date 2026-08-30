@@ -1,0 +1,30 @@
+- name: S0 security-data
+  color: B60205
+  description: Urgent credential exposure, authentication bypass, or data-integrity risk
+- name: S1 deploy
+  color: D93F0B
+  description: Clean deploy, boot, health, private MongoDB, or persistence failure
+- name: S2 docs-setup
+  color: FBCA04
+  description: Documentation, variables, first-run, backup, restore, or troubleshooting defect
+- name: S3 enhancement-upstream
+  color: 0E8A16
+  description: Non-urgent improvement or upstream-dependent change
+- name: template bug
+  color: 5319E7
+  description: Reproducible defect in the Railway wrapper or documented contract
+- name: upstream
+  color: C5DEF5
+  description: Behavior owned by upstream Form.io
+- name: user config
+  color: D4C5F9
+  description: User form, permission, integration, storage, domain, or unsupported configuration
+- name: security-private
+  color: B60205
+  description: Details must move to a private advisory
+- name: duplicate
+  color: CCCCFF
+  description: Duplicate of an existing issue
+- name: needs reproduction
+  color: E99695
+  description: Requires a safe minimal reproduction
