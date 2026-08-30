@@ -6,9 +6,9 @@
   `84bc40ab31c05ebfad60df11d868b70e44f4d5af`.
 - Public wrapper tree before this retrofit:
   `f1ab0c90233b97476ea309eedab9a4cf68acb9ac`.
-- Retrofit public commit: pending; fill in only after an authorized repository
-  publication and read-back. The local Phase-A kit does not change runtime
-  bytes.
+- Public product-kit payload commit:
+  `a2eac5e941117c878f46e374c5268e81f3cc1635`. A following metadata-only
+  commit records this read-back; neither commit changes runtime bytes.
 
 ## 2026-08-31
 
